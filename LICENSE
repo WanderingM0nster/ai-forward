@@ -1,0 +1,29 @@
+AI-Forward Starter Kit
+Copyright (c) 2026 the AI-Forward contributors.
+
+This work is licensed under the Creative Commons Attribution-ShareAlike
+4.0 International License (CC BY-SA 4.0). To view a copy of the licence,
+visit https://creativecommons.org/licenses/by-sa/4.0/ or send a letter
+to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
+
+Attribution
+-----------
+
+This kit vendors and references the following upstream works:
+
+- The AIo documentation specification, including the reference linter
+  `tools/aio-lint.py` (vendored verbatim from AIo) and the schema that
+  the AIo-claimed document templates conform to. AIo is licensed under
+  CC BY-SA 4.0 and is maintained at
+  https://forgejo.wanderingmonster.dev/WanderingMonster/AIo
+- The AI-Forward Coding Principles v2, reproduced verbatim at
+  .ai-forward/PRINCIPLES.md. Licensed under CC BY-SA 4.0.
+
+Downstream adopters copying `.ai-forward/` into their own repositories
+inherit the same CC BY-SA 4.0 obligations for the vendored and
+reproduced content. Edits adopters make to templates (filling in
+constitution articles, AGENTS.md conventions, AIo frontmatter
+placeholders) are the adopter's own work and may be licensed at the
+adopter's discretion — but attribution to this kit and to AIo should
+be preserved in any redistribution of the templates or the vendored
+linter.
