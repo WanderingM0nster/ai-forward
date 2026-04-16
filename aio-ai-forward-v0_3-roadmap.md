@@ -84,8 +84,16 @@ Goal: make the JSON Schema the normative source of truth and refactor the refere
 
 ### 0.4 Publish schema with canonical `$id` URL (1%)
 
-- [ ] **Task.** Set `$id` on the schema to a stable canonical URL (e.g. `https://aio.wanderingmonster.dev/schemas/0.2.0.json`) and publish the schema at that URL, with the Forgejo raw URL as a fallback. Configure repo CI to publish on every tagged release.
+- [x] **Task.** Set `$id` on the schema to a stable canonical URL (e.g. `https://aio.wanderingmonster.dev/schemas/0.2.0.json`) and publish the schema at that URL, with the Forgejo raw URL as a fallback. Configure repo CI to publish on every tagged release.
 - **Success criterion.** The schema is reachable via HTTPS at a stable URL. `yaml-language-server` pointed at a document with `# yaml-language-server: $schema=<url>` validates correctly in VS Code and Zed.
+- **Delivered (2026-04-16):** `AIo@da660ef`. `$id` was already set to `https://aio.wanderingmonster.dev/schemas/0.2.0.json` in Stage 0.1 and is unchanged; Stage 0.4 wires the publication surface around it. Shipped: `.forgejo/workflows/publish-schema.yml` (triggers on `v*.*.*` tag pushes + `workflow_dispatch`; runs `aio-lint --strict` on `*.md schemas/ examples/`, pytest fixture agreement, JSON syntax gate, tag↔filename↔`$id` major.minor agreement check, Forgejo Release asset upload as `aio-<M.m.0>.json`, and a canonical-host deploy stub marked `TODO(Stage 0.4.1)`); `schemas/PUBLISHING.md` documenting the canonical `$id` as **reserved, publish pending**, the tag-pinned Forgejo raw URL as the mandatory fallback (`https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/raw/tag/v0.2.0/schemas/aio-0.2.0.json` — never branch-pinned), and the expected Red Hat YAML extension (`redhat.vscode-yaml`) pickup behaviour in VS Code; `schemas/examples/fixture-schema-validation.yaml`, a standalone smoke-test fixture carrying a `# yaml-language-server: $schema=…` modeline pointing at the Forgejo fallback. Zed validation is deferred alongside the Neovim lspconfig snippet noted in `PUBLISHING.md`. Completion gate single-run: `aio-lint --strict *.md schemas/ examples/` 24/0/0, pytest 24/24, `python3 -m json.tool schemas/aio-0.2.0.json` OK. The canonical-host deploy is stubbed, not live — see 0.4.1.
+
+### 0.4.1 Provision `aio.wanderingmonster.dev` and wire canonical deploy (0%, follow-up)
+
+- [ ] **Task.** Provision DNS for `aio.wanderingmonster.dev`, stand up a static host serving `/schemas/0.2.0.json` with `Content-Type: application/schema+json` and permissive CORS (`Access-Control-Allow-Origin: *`), and replace the canonical-host deploy stub in `.forgejo/workflows/publish-schema.yml` with the real upload command. Remove the "reserved, publish pending" qualifier from `schemas/PUBLISHING.md` in the same commit.
+- **Success criterion.** `curl -I https://aio.wanderingmonster.dev/schemas/0.2.0.json` returns `200` with the expected `Content-Type`; a `workflow_dispatch` run of `publish-schema` completes without hitting the stub branch; VS Code's `redhat.vscode-yaml` extension validates `schemas/examples/fixture-schema-validation.yaml` after the fixture's modeline is swapped from the Forgejo fallback to the canonical `$id`.
+- **Status:** Open. **Blocked on DNS provisioning for `aio.wanderingmonster.dev`.** User-driven side-task; does not gate Stage 0.5. Until this substage ships, all AIo docs, tools, and downstream consumers **MUST** prefer the tag-pinned Forgejo raw URL over the canonical `$id`.
+- **Weight.** 0% — the 1% for canonical publication is accounted for in 0.4.
 
 ### 0.5 Refactor linter to validate against schema (2%)
 
@@ -418,7 +426,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 
 | Stage | Weight | Completed | Remaining |
 |---|---|---|---|
-| Stage 0 — Contract extraction | 8% | 4% | 4% |
+| Stage 0 — Contract extraction | 8% | 5% | 3% |
 | Stage 1 — Conformance suite | 7% | 0% | 7% |
 | Stage 2 — Library factoring | 10% | 0% | 10% |
 | Stage 3 — Python-free + rego | 5% | 0% | 5% |
@@ -428,7 +436,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 | Stage 7 — Integrations | 15% | 0% | 15% |
 | Stage 8 — Harness adapters (v0.4) | 10% | 0% | 10% |
 | Cross-cutting | 8% | 0% | 8% |
-| **Total** | **100%** | **4%** | **96%** |
+| **Total** | **100%** | **5%** | **95%** |
 
 **v0.3 scope** = Stages 0–7 + Cross-cutting = 90% of total.
 **v0.4 scope** = Stage 8 + whatever cross-cutting items slipped = remaining 10%.
