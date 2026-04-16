@@ -66,8 +66,9 @@ Goal: make the JSON Schema the normative source of truth and refactor the refere
 
 ### 0.1 Extract JSON Schema from linter (2%)
 
-- [ ] **Task.** Read `tools/aio-lint.py` end-to-end and produce `schemas/aio-0.2.0.json` covering every field, enum, and structural constraint currently hardcoded in the linter. Include all six document types, status enums, audience, priority, pattern values, trust-class tags, provenance sub-blocks.
+- [x] **Task.** Read `tools/aio-lint.py` end-to-end and produce `schemas/aio-0.2.0.json` covering every field, enum, and structural constraint currently hardcoded in the linter. Include all six document types, status enums, audience, priority, pattern values, trust-class tags, provenance sub-blocks.
 - **Success criterion.** For every fixture in `tools/tests/`, running a standard JSON Schema validator (e.g. Python `jsonschema`) against the fixture's frontmatter produces the same valid/invalid verdict as the current linter. Discrepancies are either fixed in the schema or documented as known deviations to resolve in Stage 0.5.
+- **Delivered (2026-04-16):** `AIo@0d08158`. `schemas/aio-0.2.0.json` plus `schemas/KNOWN-DEVIATIONS.md` enumerating the rules that remain in code (body, filesystem, runtime, soft-warning). `tools/aio-parity-check.py` is the acceptance test; 21/21 fixtures agree.
 
 ### 0.2 Add bucket classification as `x-aio-bucket` extension (1%)
 
@@ -415,7 +416,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 
 | Stage | Weight | Completed | Remaining |
 |---|---|---|---|
-| Stage 0 — Contract extraction | 8% | 0% | 8% |
+| Stage 0 — Contract extraction | 8% | 2% | 6% |
 | Stage 1 — Conformance suite | 7% | 0% | 7% |
 | Stage 2 — Library factoring | 10% | 0% | 10% |
 | Stage 3 — Python-free + rego | 5% | 0% | 5% |
@@ -425,7 +426,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 | Stage 7 — Integrations | 15% | 0% | 15% |
 | Stage 8 — Harness adapters (v0.4) | 10% | 0% | 10% |
 | Cross-cutting | 8% | 0% | 8% |
-| **Total** | **100%** | **0%** | **100%** |
+| **Total** | **100%** | **2%** | **98%** |
 
 **v0.3 scope** = Stages 0–7 + Cross-cutting = 90% of total.
 **v0.4 scope** = Stage 8 + whatever cross-cutting items slipped = remaining 10%.
