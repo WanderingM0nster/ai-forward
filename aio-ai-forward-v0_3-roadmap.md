@@ -78,8 +78,9 @@ Goal: make the JSON Schema the normative source of truth and refactor the refere
 
 ### 0.3 Add profile level as `x-aio-profile-level` extension (1%)
 
-- [ ] **Task.** Annotate fields with `x-aio-profile-level: passthrough | solo | team | regulated` indicating the minimum profile at which each field is required. `passthrough` requires nothing. `solo` requires `type` and `title` only. `team` adds `status`, `audience`, `editorial_responsibility`. `regulated` adds the provenance attestation block and `harm_class`.
+- [x] **Task.** Annotate fields with `x-aio-profile-level: passthrough | solo | team | regulated` indicating the minimum profile at which each field is required. `passthrough` requires nothing. `solo` requires `type` and `title` only. `team` adds `status`, `audience`, `editorial_responsibility`. `regulated` adds the provenance attestation block and `harm_class`.
 - **Success criterion.** Schema can be queried ("what fields does `team` profile require?") by reading `x-aio-profile-level` annotations without special-case code. Companion doc `schemas/PROFILES.md` explains the levels.
+- **Delivered (2026-04-16):** `AIo@59e510e`. Every property in `schemas/aio-0.2.0.json` carries `x-aio-profile-level` (3 solo: `title`, `type`, `aio_version`; 4 team: `description`, `status`, `audience`, `provenance.editorial_responsibility`; 2 regulated: `provenance.attestations`, `provenance.signatures`; 23 passthrough). `schemas/PROFILES.md` documents the taxonomy, per-profile roster, and a "Reserved-regulated" forward-looking list holding `harm_class` until its introducing cross-cutting substage (**CC.6**) lands, mirroring the BUCKETS.md Reserved-asserted pattern. Two roadmap-text deviations flagged in PROFILES.md: `aio_version` is annotated `solo` (not omitted) because it is effectively required for every conformant v0.2 document; `description` is annotated `team` (not `passthrough`) because it sits in the current root `required` array. Annotations are descriptive only in v0.2 — the linter does not yet read `x-aio-profile-level`; profile-aware enforcement is deferred to **Stage 0.5**, and the profile system becomes a normative SPEC section in **CC.2**. Completion gate single-run: parity-check 21/21, `aio-lint.py --strict schemas/PROFILES.md` 0/0, pytest 24/24.
 
 ### 0.4 Publish schema with canonical `$id` URL (1%)
 
@@ -417,7 +418,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 
 | Stage | Weight | Completed | Remaining |
 |---|---|---|---|
-| Stage 0 — Contract extraction | 8% | 3% | 5% |
+| Stage 0 — Contract extraction | 8% | 4% | 4% |
 | Stage 1 — Conformance suite | 7% | 0% | 7% |
 | Stage 2 — Library factoring | 10% | 0% | 10% |
 | Stage 3 — Python-free + rego | 5% | 0% | 5% |
@@ -427,7 +428,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 | Stage 7 — Integrations | 15% | 0% | 15% |
 | Stage 8 — Harness adapters (v0.4) | 10% | 0% | 10% |
 | Cross-cutting | 8% | 0% | 8% |
-| **Total** | **100%** | **3%** | **97%** |
+| **Total** | **100%** | **4%** | **96%** |
 
 **v0.3 scope** = Stages 0–7 + Cross-cutting = 90% of total.
 **v0.4 scope** = Stage 8 + whatever cross-cutting items slipped = remaining 10%.
