@@ -72,8 +72,9 @@ Goal: make the JSON Schema the normative source of truth and refactor the refere
 
 ### 0.2 Add bucket classification as `x-aio-bucket` extension (1%)
 
-- [ ] **Task.** Annotate every field in the schema with `x-aio-bucket: derivable | extractable | asserted`. Derivable = computable from repo state (git, CODEOWNERS, filesystem). Extractable = inferrable from document content with high confidence. Asserted = human commitment, must not be auto-populated.
+- [x] **Task.** Annotate every field in the schema with `x-aio-bucket: derivable | extractable | asserted`. Derivable = computable from repo state (git, CODEOWNERS, filesystem). Extractable = inferrable from document content with high confidence. Asserted = human commitment, must not be auto-populated.
 - **Success criterion.** Every top-level and nested field in `schemas/aio-0.2.0.json` carries `x-aio-bucket`. A short companion document `schemas/BUCKETS.md` explains the taxonomy and lists each field in each bucket for reference. The asserted bucket contains at minimum: `status`, `harm_class`, `ratified_under`, `pause_conditions`, trust-class step tags, `freshness_required`.
+- **Delivered (2026-04-16):** `AIo@7759e18`. Every property in `schemas/aio-0.2.0.json` carries `x-aio-bucket` (3 derivable, 11 extractable, 18 asserted leaves). `schemas/BUCKETS.md` documents the taxonomy, per-bucket roster, and a "Reserved-asserted" forward-looking list capturing `harm_class`, `freshness_required`, trust-class step tags, and `ratified_under` (probable typo for `ratified_at`) — none of which are added to the v0.2 schema in this substage, per Article 3 of `AIo/CLAUDE.md`. Completion gate single-run: parity-check 21/21, `aio-lint.py --strict schemas/BUCKETS.md` 0/0, pytest 24/24.
 
 ### 0.3 Add profile level as `x-aio-profile-level` extension (1%)
 
@@ -416,7 +417,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 
 | Stage | Weight | Completed | Remaining |
 |---|---|---|---|
-| Stage 0 — Contract extraction | 8% | 2% | 6% |
+| Stage 0 — Contract extraction | 8% | 3% | 5% |
 | Stage 1 — Conformance suite | 7% | 0% | 7% |
 | Stage 2 — Library factoring | 10% | 0% | 10% |
 | Stage 3 — Python-free + rego | 5% | 0% | 5% |
@@ -426,7 +427,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 | Stage 7 — Integrations | 15% | 0% | 15% |
 | Stage 8 — Harness adapters (v0.4) | 10% | 0% | 10% |
 | Cross-cutting | 8% | 0% | 8% |
-| **Total** | **100%** | **2%** | **98%** |
+| **Total** | **100%** | **3%** | **97%** |
 
 **v0.3 scope** = Stages 0–7 + Cross-cutting = 90% of total.
 **v0.4 scope** = Stage 8 + whatever cross-cutting items slipped = remaining 10%.
