@@ -88,22 +88,24 @@ Goal: make the JSON Schema the normative source of truth and refactor the refere
 - **Success criterion.** The schema is reachable via HTTPS at a stable URL. `yaml-language-server` pointed at a document with `# yaml-language-server: $schema=<url>` validates correctly in VS Code and Zed.
 - **Delivered (2026-04-16):** `AIo@da660ef`. `$id` was already set to `https://aio.wanderingmonster.dev/schemas/0.2.0.json` in Stage 0.1 and is unchanged; Stage 0.4 wires the publication surface around it. Shipped: `.forgejo/workflows/publish-schema.yml` (triggers on `v*.*.*` tag pushes + `workflow_dispatch`; runs `aio-lint --strict` on `*.md schemas/ examples/`, pytest fixture agreement, JSON syntax gate, tag↔filename↔`$id` major.minor agreement check, Forgejo Release asset upload as `aio-<M.m.0>.json`, and a canonical-host deploy stub marked `TODO(Stage 0.4.1)`); `schemas/PUBLISHING.md` documenting the canonical `$id` as **reserved, publish pending**, the tag-pinned Forgejo raw URL as the mandatory fallback (`https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/raw/tag/v0.2.0/schemas/aio-0.2.0.json` — never branch-pinned), and the expected Red Hat YAML extension (`redhat.vscode-yaml`) pickup behaviour in VS Code; `schemas/examples/fixture-schema-validation.yaml`, a standalone smoke-test fixture carrying a `# yaml-language-server: $schema=…` modeline pointing at the Forgejo fallback. Zed validation is deferred alongside the Neovim lspconfig snippet noted in `PUBLISHING.md`. Completion gate single-run: `aio-lint --strict *.md schemas/ examples/` 24/0/0, pytest 24/24, `python3 -m json.tool schemas/aio-0.2.0.json` OK. The canonical-host deploy is stubbed, not live — see 0.4.1.
 
-### 0.4.1 Provision `aio.wanderingmonster.dev` and wire canonical deploy (0%, follow-up)
+### 0.4.1 Provision `aio.wanderingmonster.dev` and wire canonical deploy (0%, ~~follow-up~~ VOID)
 
-- [ ] **Task.** Provision DNS for `aio.wanderingmonster.dev`, stand up a static host serving `/schemas/0.2.0.json` with `Content-Type: application/schema+json` and permissive CORS (`Access-Control-Allow-Origin: *`), and replace the canonical-host deploy stub in `.forgejo/workflows/publish-schema.yml` with the real upload command. Remove the "reserved, publish pending" qualifier from `schemas/PUBLISHING.md` in the same commit.
-- **Success criterion.** `curl -I https://aio.wanderingmonster.dev/schemas/0.2.0.json` returns `200` with the expected `Content-Type`; a `workflow_dispatch` run of `publish-schema` completes without hitting the stub branch; VS Code's `redhat.vscode-yaml` extension validates `schemas/examples/fixture-schema-validation.yaml` after the fixture's modeline is swapped from the Forgejo fallback to the canonical `$id`.
-- **Status:** Open. **Blocked on DNS provisioning for `aio.wanderingmonster.dev`.** User-driven side-task; does not gate Stage 0.5. Until this substage ships, all AIo docs, tools, and downstream consumers **MUST** prefer the tag-pinned Forgejo raw URL over the canonical `$id`.
+- [ ] **Task.** ~~Provision DNS for `aio.wanderingmonster.dev`, stand up a static host serving `/schemas/0.2.0.json` with `Content-Type: application/schema+json` and permissive CORS (`Access-Control-Allow-Origin: *`), and replace the canonical-host deploy stub in `.forgejo/workflows/publish-schema.yml` with the real upload command. Remove the "reserved, publish pending" qualifier from `schemas/PUBLISHING.md` in the same commit.~~
+- **Success criterion.** ~~`curl -I https://aio.wanderingmonster.dev/schemas/0.2.0.json` returns `200`…~~ (obsolete).
+- **Status:** **VOID (2026-04-16).** The `aio.wanderingmonster.dev` subdomain was never a planned resource; the provisioning follow-up is cancelled. The schema's `$id` stays unchanged (a stable `$id` is a contract that should not churn) and is now documented as *aspirational* in `schemas/PUBLISHING.md`. Until a canonical host is ever chosen, all AIo docs, tools, and downstream consumers **MUST** use the tag-pinned Forgejo raw URL as the de facto retrieval path. Reconciliation landed in `AIo@a6d8abd`; the canonical-deploy CI stub is retained (so a future host decision does not require reconstructing it) but marked aspirational rather than pending.
 - **Weight.** 0% — the 1% for canonical publication is accounted for in 0.4.
 
 ### 0.5 Refactor linter to validate against schema (2%)
 
-- [ ] **Task.** Replace the handwritten validation code in `aio-lint.py` with a schema-based validator (`jsonschema` or equivalent) plus the cross-field rules that JSON Schema cannot express (e.g. trifecta + pattern requirement). The file shrinks; cross-field rules are isolated in a single well-named section.
+- [x] **Task.** Replace the handwritten validation code in `aio-lint.py` with a schema-based validator (`jsonschema` or equivalent) plus the cross-field rules that JSON Schema cannot express (e.g. trifecta + pattern requirement). The file shrinks; cross-field rules are isolated in a single well-named section.
 - **Success criterion.** Linter passes all existing tests in `tools/tests/`. Line count drops by at least 30%. Cross-field rules are in a clearly-named function/module; schema-structural rules are delegated entirely to the schema validator.
+- **Delivered (2026-04-16):** `AIo@3648608`. `tools/aio-lint.py` now drives structural validation through `jsonschema` against `schemas/aio-0.2.0.json`, with a deterministic error-code mapper translating schema failures into existing `F*`/`T*`/`PC*`/`PR*` rule IDs. Cross-field rules that JSON Schema cannot express (soft warnings, wall-clock checks, filesystem walks, context-dependent field pairs) are isolated in a single `cross_field_rules()` function. Line count: 578 → 403 (30.3% reduction, clears the 30% target). v0.1 documents bypass the v0.2 schema and route through a small `validate_v01_fallback()` covering only the v0.1 rule set. `CLAUDE.md` Article 3 was updated in the same commit to drop `tools/aio-lint.py` from the spec-surface list — the linter is now a schema consumer, not a second source of truth for frontmatter shape. `schemas/KNOWN-DEVIATIONS.md` opening paragraph shifted to past tense. Completion gate single-run: 24/24 pytest, parity-check 21/21 fixtures agree.
 
 ### 0.6 Document schema as normative source of truth (1%)
 
-- [ ] **Task.** Add a SPEC section near the top titled "Normative schema" stating that `schemas/aio-0.2.0.json` is canonical; the Python linter is one conformant implementation; any implementation that validates the schema's fields and implements the cross-field rules is equally valid. Close the recurring "why Python?" complaint in a single paragraph.
+- [x] **Task.** Add a SPEC section near the top titled "Normative schema" stating that `schemas/aio-0.2.0.json` is canonical; the Python linter is one conformant implementation; any implementation that validates the schema's fields and implements the cross-field rules is equally valid. Close the recurring "why Python?" complaint in a single paragraph.
 - **Success criterion.** SPEC.md section exists; linked from README; references the canonical schema URL.
+- **Delivered (2026-04-16):** `AIo@3668f76`. `SPEC.md` gained a "Normative schema" section near the top declaring `schemas/aio-0.2.0.json` the authoritative definition of frontmatter shape for v0.2+ documents; prose in SPEC.md is now informative summary only, with "on conflict the schema wins" stated explicitly. Schema-enforced conformance rules (F3–F9, F12, F13, T1, T6, PC1, PR2, PR3) are annotated in place with a `(schema)` marker, preserving rule IDs. Duplicated "one of X | Y | Z" enum restatements were stripped from the Field reference table and the `pattern:` values block while keeping the descriptive prose. The schema is linked from the frontmatter `related:` list and the See also section. No fields, enums, or cross-field rules changed shape — this is a documentation-layer alignment with the Stage 0.5 linter refactor. Completion gate single-run: `aio-lint.py --strict` passes on SPEC.md; 24/24 pytest; parity-check agrees.
 
 ---
 
@@ -426,7 +428,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 
 | Stage | Weight | Completed | Remaining |
 |---|---|---|---|
-| Stage 0 — Contract extraction | 8% | 5% | 3% |
+| Stage 0 — Contract extraction | 8% | 8% | 0% |
 | Stage 1 — Conformance suite | 7% | 0% | 7% |
 | Stage 2 — Library factoring | 10% | 0% | 10% |
 | Stage 3 — Python-free + rego | 5% | 0% | 5% |
@@ -436,7 +438,7 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 | Stage 7 — Integrations | 15% | 0% | 15% |
 | Stage 8 — Harness adapters (v0.4) | 10% | 0% | 10% |
 | Cross-cutting | 8% | 0% | 8% |
-| **Total** | **100%** | **5%** | **95%** |
+| **Total** | **100%** | **8%** | **92%** |
 
 **v0.3 scope** = Stages 0–7 + Cross-cutting = 90% of total.
 **v0.4 scope** = Stage 8 + whatever cross-cutting items slipped = remaining 10%.
