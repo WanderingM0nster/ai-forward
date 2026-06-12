@@ -84,12 +84,15 @@ analysed — happens over the weeks after.
    tags (`[A]`, `[B]`, `[C]`) to the steps that touch private data,
    untrusted input, or external communication. If it mixes types,
    split it before continuing — a runbook that explains its own
-   motivation wants to be both a runbook and an explanation.
+   motivation wants to be both a runbook and an explanation. Keep the
+   template's `aio_version` field — it is the ignition key that switches
+   validation on; a document without it is silently skipped by the
+   linter.
 
 5. **Run the linter on that document.** Expect zero errors.
 
    ```bash
-   pip install pyyaml
+   pip install pyyaml jsonschema
    python .ai-forward/tools/aio-lint.py path/to/converted/doc.md
    ```
 

@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aio.wanderingmonster.dev/schemas/0.2.0.json",
+  "title": "AIo v0.2.0 frontmatter schema",
+  "description": "Normative schema for AIo v0.2.0 document frontmatter. The reference linter is one conformant implementation among potentially many; any implementation that validates against this schema and additionally enforces the cross-field, body, and filesystem rules enumerated in schemas/KNOWN-DEVIATIONS.md is equally valid.",
+  "type": "object",
+  "required": [
+    "title",
+    "description",
+    "type",
+    "status",
+    "audience",
+    "tags",
+    "related",
+    "aio_version"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "solo"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 400,
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "team"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "tutorial",
+        "howto",
+        "reference",
+        "explanation",
+        "runbook",
+        "constitution",
+        "inbox"
+      ],
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "solo"
+    },
+    "status": {
+      "type": "string",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "team"
+    },
+    "audience": {
+      "type": "string",
+      "enum": ["human", "ai", "both"],
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "team"
+    },
+    "tags": {
+      "type": "array",
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "passthrough"
+    },
+    "related": {
+      "type": "array",
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "passthrough"
+    },
+    "aio_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(-[a-z0-9]+)*$",
+      "x-aio-bucket": "derivable",
+      "x-aio-profile-level": "solo"
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["critical", "high", "normal", "low"],
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "pattern": {
+      "type": "string",
+      "enum": [
+        "action-selector",
+        "plan-then-execute",
+        "map-reduce",
+        "dual-llm",
+        "camel",
+        "context-minimization",
+        "none"
+      ],
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "retrieval_hooks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "x-aio-bucket": "extractable",
+      "x-aio-profile-level": "passthrough"
+    },
+    "not_for": {
+      "type": "array",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "superseded_by": {
+      "type": "string",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "read_only": { "type": "boolean", "x-aio-bucket": "extractable", "x-aio-profile-level": "passthrough" },
+    "destructive": { "type": "boolean", "x-aio-bucket": "extractable", "x-aio-profile-level": "passthrough" },
+    "idempotent": { "type": "boolean", "x-aio-bucket": "extractable", "x-aio-profile-level": "passthrough" },
+    "non_deterministic": { "type": "boolean", "x-aio-bucket": "extractable", "x-aio-profile-level": "passthrough" },
+    "allowed_tools": { "x-aio-bucket": "asserted", "x-aio-profile-level": "passthrough" },
+    "pause_conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "reason", "handoff_to"]
+      },
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "version": {
+      "type": "string",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "ratified_at": {
+      "type": "string",
+      "format": "date",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "amendments": {
+      "type": "array",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "authored_by": {
+      "type": "array",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "reviewed_by": {
+      "type": "array",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "ai_authored": { "type": "boolean", "x-aio-bucket": "asserted", "x-aio-profile-level": "passthrough" },
+    "human_reviewed": {
+      "type": "string",
+      "format": "date",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    },
+    "last_verified": {
+      "type": "string",
+      "format": "date",
+      "x-aio-bucket": "derivable",
+      "x-aio-profile-level": "passthrough"
+    },
+    "applies_to": { "x-aio-bucket": "asserted", "x-aio-profile-level": "passthrough" },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "editorial_responsibility": {
+          "type": "object",
+          "x-aio-bucket": "derivable",
+          "x-aio-profile-level": "team"
+        },
+        "attestations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["predicate_type", "uri", "sha256"]
+          },
+          "x-aio-bucket": "asserted",
+          "x-aio-profile-level": "regulated"
+        },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["signer", "method", "signed_at"]
+          },
+          "x-aio-bucket": "asserted",
+          "x-aio-profile-level": "regulated"
+        }
+      }
+    },
+    "constitutional_basis": {
+      "type": "array",
+      "x-aio-bucket": "asserted",
+      "x-aio-profile-level": "passthrough"
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "F5: status enum depends on type. Constitutions may additionally be ratified / amended / superseded.",
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "const": "constitution" } }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "draft",
+              "exploring",
+              "proposed",
+              "decided",
+              "deprecated",
+              "ratified",
+              "amended",
+              "superseded"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "status": {
+            "enum": [
+              "draft",
+              "exploring",
+              "proposed",
+              "decided",
+              "deprecated"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "$comment": "F9: status deprecated|superseded requires superseded_by.",
+      "if": {
+        "required": ["status"],
+        "properties": { "status": { "enum": ["deprecated", "superseded"] } }
+      },
+      "then": {
+        "required": ["superseded_by"]
+      }
+    },
+    {
+      "$comment": "T1: runbook-only fields — disallowed on non-runbook documents.",
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "not": { "const": "runbook" } } }
+      },
+      "then": {
+        "properties": {
+          "pause_conditions": false,
+          "read_only": false,
+          "destructive": false,
+          "idempotent": false,
+          "non_deterministic": false,
+          "allowed_tools": false,
+          "pattern": false
+        }
+      }
+    },
+    {
+      "$comment": "T6: constitution-only structured fields — disallowed on non-constitution documents (v0.2).",
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "not": { "const": "constitution" } } }
+      },
+      "then": {
+        "properties": {
+          "version": false,
+          "ratified_at": false,
+          "amendments": false,
+          "authored_by": false,
+          "reviewed_by": false
+        }
+      }
+    },
+    {
+      "$comment": "F13: constitution requires a version string.",
+      "if": {
+        "required": ["type"],
+        "properties": { "type": { "const": "constitution" } }
+      },
+      "then": {
+        "required": ["version"]
+      }
+    },
+    {
+      "$comment": "F13: constitution with status=ratified|amended additionally requires ratified_at.",
+      "if": {
+        "allOf": [
+          {
+            "required": ["type"],
+            "properties": { "type": { "const": "constitution" } }
+          },
+          {
+            "required": ["status"],
+            "properties": { "status": { "enum": ["ratified", "amended"] } }
+          }
+        ]
+      },
+      "then": {
+        "required": ["ratified_at"]
+      }
+    }
+  ]
+}

@@ -1,25 +1,28 @@
+# ============================================================================
+# VENDORED — DO NOT EDIT.
+# Source:        AIo tools/aio-lint.py
+# Source commit: aa0ba873ce691218f5d240b69428dd0f3d1dd99d
+# Vendored:      2026-06-12
+# Verbatim copy of the AIo reference linter. Edit the source in AIo and re-run
+# the R.6 vendoring procedure; never patch this copy. The schema it validates
+# against is vendored alongside at ../schemas/aio-0.2.0.json. CI's drift-guard
+# step fails the build if either pinned SHA-256 below stops matching.
+# Pins (SHA-256):
+#   linter-body: 6c2abf961b43a27e2e7e92058d882de6a3dcb6aa5a3e4ba9a8c2a64e03cbaf08
+#   schema:      09a760f71e3be5535815b22bbc93d030ef9a9e1b6c835f31a5adf635c2b99ef8
+# === END VENDOR HEADER ===
 #!/usr/bin/env python3
-# Vendored from AIo @ d837de25a60467709cd7286a7ce99ad2300163a5 (2026-04-14). Re-vendor from https://forgejo.wanderingmonster.dev/WanderingMonster/AIo — do not edit in place.
 """
-aio-lint — reference linter for AIo v0.2.0-wip.
+aio-lint — reference linter for AIo v0.2.0.
 
-Validates every conformance rule enumerated in SPEC.md §Conformance rules.
-Single file, stdlib + pyyaml. Spec is the source of truth; this is one
-implementation of the rules. Any implementation checking the same rules
-is equally valid.
+Structural frontmatter rules are delegated to `schemas/aio-0.2.0.json`;
+`_map_schema_error` translates each jsonschema ValidationError back to its
+AIo rule code. Rules the schema cannot express live in `cross_field_rules`
+and `check_body`. Docs with `aio_version < 0.2` use `validate_v01_fallback`.
+See `schemas/KNOWN-DEVIATIONS.md` for the per-code rationale.
 
-Per constitution Article 3, v0.2 rule codes (F11, F12, F13, T6, T7, S1, S2,
-PR1, PR2, PR3, CB1) apply only to documents declaring `aio_version`
-`"0.2.0-wip"` or later. v0.1 documents continue to validate under the v0.1
-rule set.
-
-Usage:
-    aio-lint.py [--format text|json|github] [--strict] PATH [PATH ...]
-
-Exit codes:
-    0  no findings
-    1  warnings only
-    2  one or more errors (or warnings if --strict)
+Usage: aio-lint.py [--format text|json|github] [--strict] PATH [...]
+Exit: 0 clean, 1 warnings only, 2 errors (or warnings if --strict).
 """
 from __future__ import annotations
 
@@ -37,59 +40,40 @@ try:
 except ImportError:
     sys.stderr.write("aio-lint requires pyyaml. Install with: pip install pyyaml\n")
     sys.exit(2)
+try:
+    import jsonschema
+except ImportError:
+    sys.stderr.write("aio-lint requires jsonschema. Install with: pip install jsonschema\n")
+    sys.exit(2)
 
-SPEC_VERSION = "0.2.0-wip"
+SPEC_VERSION = "0.2.0"
+SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schemas" / f"aio-{SPEC_VERSION}.json"
 
-VALID_TYPES = {
-    "tutorial", "howto", "reference", "explanation",
-    "runbook", "constitution", "inbox",
-}
-VALID_STATUS_COMMON = {"draft", "exploring", "proposed", "decided", "deprecated"}
-VALID_STATUS_CONSTITUTION = VALID_STATUS_COMMON | {"ratified", "amended", "superseded"}
+REQUIRED_FIELDS = ["title", "description", "type", "status",
+                   "audience", "tags", "related", "aio_version"]
+VALID_TYPES = {"tutorial", "howto", "reference", "explanation",
+               "runbook", "constitution", "inbox"}
+VALID_STATUS_V01 = {"draft", "exploring", "proposed", "decided", "deprecated"}
 VALID_AUDIENCE = {"human", "ai", "both"}
 VALID_PRIORITY = {"critical", "high", "normal", "low"}
-VALID_PATTERNS = {
-    "action-selector", "plan-then-execute", "map-reduce",
-    "dual-llm", "camel", "context-minimization", "none",
-}
-
-REQUIRED_FIELDS = [
-    "title", "description", "type", "status",
-    "audience", "tags", "related", "aio_version",
-]
-
-RUNBOOK_ONLY_FIELDS = {
-    "pause_conditions", "read_only", "destructive",
-    "idempotent", "non_deterministic", "allowed_tools", "pattern",
-}
-
-CONSTITUTION_ONLY_FIELDS = {
-    "version", "ratified_at", "amendments", "authored_by", "reviewed_by",
-}
-
-RUNBOOK_REQUIRED_SECTIONS = [
-    "## Pre-conditions",
-    "## Steps",
-    "## Validation",
-    "## Rollback",
-    "## Failure modes",
-]
+RUNBOOK_ONLY_FIELDS = {"pause_conditions", "read_only", "destructive",
+                       "idempotent", "non_deterministic", "allowed_tools", "pattern"}
+RUNBOOK_REQUIRED_SECTIONS = ["Pre-conditions", "Steps", "Validation",
+                             "Rollback", "Failure modes"]
 
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(-[a-z0-9]+)*$")
 FENCED_CODE_RE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
-# Trust-class tag: [A], [B], [C], or any combination. May be backtick-wrapped.
 TRUST_CLASS_RE = re.compile(r"`?\[([ABC]+(?:\]\[[ABC]+)*)\]`?")
-# RFC 2119 keywords in uppercase.
 RFC2119_RE = re.compile(r"\b(MUST|MUST NOT|SHALL|SHALL NOT|SHOULD|SHOULD NOT|MAY)\b")
 
 
 @dataclass
 class Finding:
     path: str
-    severity: str  # "error" | "warning"
-    code: str      # e.g. "F3"
+    severity: str
+    code: str
     message: str
     line: int = 1
 
@@ -97,178 +81,116 @@ class Finding:
         return f"{self.path}:{self.line}: {self.severity} [{self.code}] {self.message}"
 
     def format_github(self) -> str:
-        level = "error" if self.severity == "error" else "warning"
-        return f"::{level} file={self.path},line={self.line}::[{self.code}] {self.message}"
+        lvl = "error" if self.severity == "error" else "warning"
+        return f"::{lvl} file={self.path},line={self.line}::[{self.code}] {self.message}"
 
 
-def is_inside_skill_bundle(path: Path) -> bool:
-    """A file is inside a skill bundle if any strict ancestor directory
-    (above its own parent) contains a SKILL.md. Skill bundles are
-    self-contained copies that follow the Agent Skills layout, not AIo's,
-    and their internal references/ + scripts/ should be opaque to the linter."""
-    for ancestor in path.parents:
-        if ancestor == path.parent:
-            continue
-        if (ancestor / "SKILL.md").exists():
-            return True
-    return False
+_SCHEMA_CACHE: dict = {}
 
 
-def iter_markdown_files(paths: list[str]) -> Iterable[Path]:
-    for p in paths:
-        path = Path(p)
-        if path.is_file() and path.suffix == ".md":
-            yield path
-        elif path.is_dir():
-            for f in path.rglob("*.md"):
-                if is_inside_skill_bundle(f):
-                    continue
-                yield f
+def _load_schema():
+    # Each allOf entry's $comment starts with its AIo code ('F13:', 'T1:'...),
+    # so the mapper survives allOf reordering.
+    if not _SCHEMA_CACHE:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        _SCHEMA_CACHE["validator"] = jsonschema.Draft202012Validator(schema)
+        _SCHEMA_CACHE["allof_codes"] = {
+            i: (e.get("$comment") or "").split(":", 1)[0].strip()
+            for i, e in enumerate(schema.get("allOf", []))}
+    return _SCHEMA_CACHE["validator"], _SCHEMA_CACHE["allof_codes"]
 
 
-def parse_frontmatter(text: str) -> tuple[dict | None, str, str | None]:
-    """Return (parsed_dict, body_text, error_message)."""
-    match = FRONTMATTER_RE.match(text)
-    if not match:
-        return None, text, "no YAML frontmatter block found"
-    try:
-        data = yaml.safe_load(match.group(1))
-    except yaml.YAMLError as exc:
-        return None, text[match.end():], f"frontmatter is not valid YAML: {exc}"
-    if not isinstance(data, dict):
-        return None, text[match.end():], "frontmatter did not parse to a mapping"
-    return data, text[match.end():], None
+def _to_json_compatible(obj):
+    if isinstance(obj, dict):
+        return {k: _to_json_compatible(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_to_json_compatible(v) for v in obj]
+    if isinstance(obj, (dt.date, dt.datetime)):
+        return obj.isoformat()
+    return obj
 
 
-def version_at_least(version_str: str, target_major: int, target_minor: int) -> bool:
-    """True if version_str denotes AIo >= target_major.target_minor (ignoring pre-release markers)."""
-    if not isinstance(version_str, str):
-        return False
-    core = version_str.split("-")[0]
-    parts = core.split(".")
-    try:
-        major, minor = int(parts[0]), int(parts[1])
-    except (IndexError, ValueError):
-        return False
-    return (major, minor) >= (target_major, target_minor)
+def _map_schema_error(error, allof_codes: dict[int, str]) -> str:
+    v, p, sp = error.validator, list(error.absolute_path), list(error.schema_path)
+    field = p[-1] if p else None
+    ac = next((allof_codes.get(sp[i + 1], "")
+               for i in range(len(sp) - 1)
+               if sp[i] == "allOf" and isinstance(sp[i + 1], int)), "")
+    if v == "enum":
+        return {"type": "F4", "status": "F5", "audience": "F6",
+                "pattern": "F12", "priority": "F-priority"}.get(field, "F-schema")
+    if v == "pattern" and field == "aio_version": return "F7"
+    if v == "maxLength" and field == "description": return "F8"
+    if v == "required":
+        if p and p[0] == "pause_conditions": return "PC1"
+        if len(p) >= 2 and p[0] == "provenance" and p[1] in ("attestations", "signatures"): return "PR3"
+        return ac if ac in ("F9", "F13") else "F3"
+    if v == "type":
+        if p == ["provenance"]: return "PR2"
+        if p and p[0] == "retrieval_hooks": return "B4"
+        if p == ["pause_conditions"]: return "PC1"
+        if p == ["constitutional_basis"]: return "CB1"
+    if "does not allow" in error.message and ac in ("T1", "T6"): return ac
+    return "F-schema"
 
 
-def find_constitution_articles(start: Path) -> set[str] | None:
-    """Walk up from `start` looking for a constitution.md. Return the set of
-    article ids found (e.g. {'article-1', 'article-2'}), or None if no
-    constitution is located."""
-    for ancestor in [start.parent] + list(start.parents):
-        candidate = ancestor / "constitution.md"
-        if candidate.exists():
-            try:
-                text = candidate.read_text(encoding="utf-8")
-            except OSError:
-                return None
-            ids = set()
-            for match in re.finditer(r"^##\s+Article\s+(\d+)", text, re.MULTILINE):
-                ids.add(f"article-{match.group(1)}")
-            return ids
-    return None
+def validate_with_schema(fm: dict, path: Path) -> list[Finding]:
+    validator, allof_codes = _load_schema()
+    return [Finding(str(path), "error", _map_schema_error(e, allof_codes), e.message)
+            for e in validator.iter_errors(_to_json_compatible(fm))]
 
 
-def check_frontmatter(fm: dict, path: Path) -> list[Finding]:
-    findings: list[Finding] = []
-    is_v02 = version_at_least(fm.get("aio_version", ""), 0, 2)
-    doctype = fm.get("type")
-
-    def err(code: str, msg: str) -> None:
-        findings.append(Finding(str(path), "error", code, msg))
-
-    def warn(code: str, msg: str) -> None:
-        findings.append(Finding(str(path), "warning", code, msg))
-
-    # F3 — required fields
-    for field in REQUIRED_FIELDS:
-        if field not in fm:
-            err("F3", f"required field missing: {field}")
-
-    # F4 — type enum
-    if (t := fm.get("type")) is not None and t not in VALID_TYPES:
-        err("F4", f"type '{t}' not one of {sorted(VALID_TYPES)}")
-
-    # F5 — status enum (constitution has extended statuses)
-    if (s := fm.get("status")) is not None:
-        allowed = VALID_STATUS_CONSTITUTION if doctype == "constitution" else VALID_STATUS_COMMON
-        if s not in allowed:
-            err("F5", f"status '{s}' not one of {sorted(allowed)}")
-
-    # F6 — audience enum
-    if (a := fm.get("audience")) is not None and a not in VALID_AUDIENCE:
-        err("F6", f"audience '{a}' not one of {sorted(VALID_AUDIENCE)}")
-
-    # F7 — aio_version format (pre-release markers permitted in v0.2)
-    if (v := fm.get("aio_version")) is not None:
-        if not isinstance(v, str) or not VERSION_RE.match(v):
-            err("F7", f"aio_version '{v}' must match N.N.N(-tag)*")
-        elif v != SPEC_VERSION and not (v == "0.1.0" and is_v02 is False):
-            warn("F7", f"aio_version '{v}' does not match linter version {SPEC_VERSION}")
-
-    # F8 — description length
-    if (d := fm.get("description")) is not None:
-        if not isinstance(d, str):
-            err("F8", "description must be a string")
-        elif len(d) > 400:
-            err("F8", f"description exceeds hard max 400 chars ({len(d)})")
-        elif len(d) > 200:
-            warn("F8", f"description exceeds recommended 200 chars ({len(d)})")
-
-    # F9 — deprecated/superseded must have superseded_by
+def validate_v01_fallback(fm: dict, path: Path) -> list[Finding]:
+    out: list[Finding] = []
+    def err(c, m): out.append(Finding(str(path), "error", c, m))
+    for f in REQUIRED_FIELDS:
+        if f not in fm: err("F3", f"required field missing: {f}")
+    for code, key, allowed in (("F4", "type", VALID_TYPES),
+                               ("F5", "status", VALID_STATUS_V01),
+                               ("F6", "audience", VALID_AUDIENCE),
+                               ("F-priority", "priority", VALID_PRIORITY)):
+        if (val := fm.get(key)) is not None and val not in allowed:
+            err(code, f"{key} '{val}' not one of {sorted(allowed)}")
+    v = fm.get("aio_version")
+    if v is not None and (not isinstance(v, str) or not VERSION_RE.match(v)):
+        err("F7", f"aio_version '{v}' must match N.N.N(-tag)*")
+    d = fm.get("description")
+    if d is not None and not isinstance(d, str): err("F8", "description must be a string")
+    elif isinstance(d, str) and len(d) > 400:
+        err("F8", f"description exceeds hard max 400 chars ({len(d)})")
     if fm.get("status") in ("deprecated", "superseded") and not fm.get("superseded_by"):
         err("F9", f"status={fm.get('status')} requires superseded_by")
+    if fm.get("type") != "runbook":
+        for f in RUNBOOK_ONLY_FIELDS & fm.keys():
+            err("T1", f"{f} is only valid on runbook documents")
+    return out
 
-    # F12 — pattern enum (v0.2, error; applies regardless of aio_version if field present)
-    if (p := fm.get("pattern")) is not None:
-        if p not in VALID_PATTERNS:
-            err("F12", f"pattern '{p}' not one of {sorted(VALID_PATTERNS)}")
 
-    # F13 — constitution requires version always; ratified_at only when
-    # status is ratified/amended (v0.2). A draft constitution has no
-    # ratification date by definition.
-    if is_v02 and doctype == "constitution":
-        if "version" not in fm:
-            err("F13", "constitution requires field: version")
-        if fm.get("status") in ("ratified", "amended") and "ratified_at" not in fm:
-            err("F13", "constitution with status=ratified|amended requires field: ratified_at")
+def cross_field_rules(fm: dict, path: Path) -> list[Finding]:
+    """Rules outside JSON Schema's reach: soft warnings sharing codes with
+    schema-enforced errors (F7, F8, B4), context-dependent pairs (T3, P1,
+    PR1), wall-clock checks (P2, P3), and filesystem walks (CB1)."""
+    out: list[Finding] = []
+    is_v02 = version_at_least(fm.get("aio_version", ""), 0, 2)
+    doctype = fm.get("type")
+    def err(c, m): out.append(Finding(str(path), "error", c, m))
+    def warn(c, m): out.append(Finding(str(path), "warning", c, m))
 
-    # Priority enum
-    if (pr := fm.get("priority")) is not None and pr not in VALID_PRIORITY:
-        err("F-priority", f"priority '{pr}' not one of {sorted(VALID_PRIORITY)}")
-
-    # T1 — runbook-only fields
-    if doctype != "runbook":
-        for field in RUNBOOK_ONLY_FIELDS & fm.keys():
-            err("T1", f"{field} is only valid on runbook documents")
-
-    # T3 — runbook must declare read_only or destructive
-    if doctype == "runbook":
-        if not any(fm.get(k) is not None for k in ("read_only", "destructive")):
-            warn("T3", "runbook should declare at least one of read_only / destructive")
-
-    # T6 — constitution-only fields (v0.2). All five structured fields are
-    # constitution-only; other types use ai_authored/human_reviewed.
-    if is_v02 and doctype != "constitution":
-        for field in CONSTITUTION_ONLY_FIELDS & fm.keys():
-            err("T6", f"{field} is only valid on constitution documents")
-
-    # B4 — retrieval_hooks are questions
+    v = fm.get("aio_version")
+    if isinstance(v, str) and VERSION_RE.match(v) and v != SPEC_VERSION \
+            and not (v == "0.1.0" and not is_v02):
+        warn("F7", f"aio_version '{v}' does not match linter version {SPEC_VERSION}")
+    d = fm.get("description")
+    if isinstance(d, str) and 200 < len(d) <= 400:
+        warn("F8", f"description exceeds recommended 200 chars ({len(d)})")
     hooks = fm.get("retrieval_hooks") or []
-    if not isinstance(hooks, list):
-        err("B4", "retrieval_hooks must be a list")
-    else:
-        for h in hooks:
-            if not isinstance(h, str) or not h.rstrip().endswith("?"):
-                warn("B4", f"retrieval_hook should end with '?': {h!r}")
-
-    # P1 — ai_authored implies human_reviewed
+    for h in hooks if isinstance(hooks, list) else []:
+        if isinstance(h, str) and not h.rstrip().endswith("?"):
+            warn("B4", f"retrieval_hook should end with '?': {h!r}")
+    if doctype == "runbook" and not any(fm.get(k) is not None for k in ("read_only", "destructive")):
+        warn("T3", "runbook should declare at least one of read_only / destructive")
     if fm.get("ai_authored") is True and not fm.get("human_reviewed"):
         warn("P1", "ai_authored=true without human_reviewed date")
-
-    # P2 — last_verified parses as ISO date, not in future
     if (lv := fm.get("last_verified")) is not None:
         lv_str = lv.isoformat() if isinstance(lv, dt.date) else str(lv)
         if not ISO_DATE_RE.match(lv_str):
@@ -283,214 +205,155 @@ def check_frontmatter(fm: dict, path: Path) -> list[Finding]:
                     warn("P3", f"last_verified '{lv_str}' is >180 days old on a versioned doc")
             except ValueError:
                 err("P2", f"last_verified '{lv_str}' is not a valid date")
-
-    # PC1 / PC2 — pause_conditions structure
-    pcs = fm.get("pause_conditions")
-    if pcs is not None:
-        if not isinstance(pcs, list):
-            err("PC1", "pause_conditions must be a list")
-        else:
-            for i, pc in enumerate(pcs):
-                if not isinstance(pc, dict):
-                    err("PC1", f"pause_conditions[{i}] must be a mapping")
-                    continue
-                for key in ("step", "reason", "handoff_to"):
-                    if key not in pc:
-                        err("PC1", f"pause_conditions[{i}] missing '{key}'")
-
-    # PR1 / PR2 / PR3 — provenance block (v0.2)
-    if is_v02:
+    if is_v02 and fm.get("human_reviewed") and fm.get("audience", "both") in ("human", "both"):
         prov = fm.get("provenance")
-        if prov is not None:
-            if not isinstance(prov, dict):
-                err("PR2", "provenance must be a mapping")
-            else:
-                for i, att in enumerate(prov.get("attestations") or []):
-                    if not isinstance(att, dict):
-                        err("PR3", f"provenance.attestations[{i}] must be a mapping")
-                        continue
-                    for key in ("predicate_type", "uri", "sha256"):
-                        if key not in att:
-                            err("PR3", f"provenance.attestations[{i}] missing '{key}'")
-                for i, sig in enumerate(prov.get("signatures") or []):
-                    if not isinstance(sig, dict):
-                        err("PR3", f"provenance.signatures[{i}] must be a mapping")
-                        continue
-                    for key in ("signer", "method", "signed_at"):
-                        if key not in sig:
-                            err("PR3", f"provenance.signatures[{i}] missing '{key}'")
-        # PR1 — editorial_responsibility expected when human_reviewed set
-        audience = fm.get("audience", "both")
-        if fm.get("human_reviewed") and audience in ("human", "both"):
-            er = (prov or {}).get("editorial_responsibility") if isinstance(prov, dict) else None
-            if not er:
-                warn("PR1", "human_reviewed set without provenance.editorial_responsibility "
-                            "(EU AI Act Article 50(4) expects editorial responsibility)")
-
-    # CB1 — constitutional_basis references (v0.2)
-    if is_v02 and (cb := fm.get("constitutional_basis")):
-        if not isinstance(cb, list):
-            err("CB1", "constitutional_basis must be a list")
+        er = prov.get("editorial_responsibility") if isinstance(prov, dict) else None
+        if not er:
+            warn("PR1", "human_reviewed set without provenance.editorial_responsibility "
+                       "(EU AI Act Article 50(4) expects editorial responsibility)")
+    if is_v02 and isinstance(cb := fm.get("constitutional_basis"), list) and cb:
+        articles = find_constitution_articles(path)
+        if articles is None:
+            warn("CB1", "constitutional_basis set but no constitution.md found at project root")
         else:
-            articles = find_constitution_articles(path)
-            if articles is None:
-                warn("CB1", "constitutional_basis set but no constitution.md found at project root")
-            else:
-                for entry in cb:
-                    if entry not in articles:
-                        warn("CB1", f"constitutional_basis references unknown article '{entry}'")
-
-    return findings
+            for entry in cb:
+                if entry not in articles:
+                    warn("CB1", f"constitutional_basis references unknown article '{entry}'")
+    return out
 
 
 def check_body(fm: dict, body: str, path: Path) -> list[Finding]:
-    findings: list[Finding] = []
+    out: list[Finding] = []
     is_v02 = version_at_least(fm.get("aio_version", ""), 0, 2)
     doctype = fm.get("type")
-
     body_no_code = FENCED_CODE_RE.sub("", body)
-    headings = re.findall(r"^(#{1,6})\s+(.+?)\s*$", body_no_code, re.MULTILINE)
-    h2s = [text.strip() for level, text in headings if level == "##"]
+    h2s = [t.strip() for lvl, t in
+           re.findall(r"^(#{1,6})\s+(.+?)\s*$", body_no_code, re.MULTILINE) if lvl == "##"]
+    def err(c, m): out.append(Finding(str(path), "error", c, m))
+    def warn(c, m): out.append(Finding(str(path), "warning", c, m))
 
-    def err(code: str, msg: str) -> None:
-        findings.append(Finding(str(path), "error", code, msg))
-
-    def warn(code: str, msg: str) -> None:
-        findings.append(Finding(str(path), "warning", code, msg))
-
-    # T2 — runbook body structure
     if doctype == "runbook":
-        expected = [s[3:] for s in RUNBOOK_REQUIRED_SECTIONS]
-        present_in_order = [h for h in h2s if h in expected]
-        if present_in_order != expected:
-            err("T2", f"runbook must have H2 sections in order: {expected}; found {h2s}")
-
-    # T4 — reference and constitution must not have Open questions
+        present = [h for h in h2s if h in RUNBOOK_REQUIRED_SECTIONS]
+        if present != RUNBOOK_REQUIRED_SECTIONS:
+            err("T2", f"runbook must have H2 sections in order: {RUNBOOK_REQUIRED_SECTIONS}; found {h2s}")
     if doctype in ("reference", "constitution") and "Open questions" in h2s:
         err("T4", f"{doctype} documents must not contain '## Open questions'")
-
-    # T7 — constitution body must contain an RFC 2119 keyword (v0.2)
-    if is_v02 and doctype == "constitution" and fm.get("status") in ("ratified", "amended"):
-        if not RFC2119_RE.search(body):
-            err("T7", "constitution body must contain at least one RFC 2119 keyword "
-                     "(MUST, MUST NOT, SHOULD, SHOULD NOT, MAY)")
-
-    # B1 — related → ## See also
+    if is_v02 and doctype == "constitution" and fm.get("status") in ("ratified", "amended") \
+            and not RFC2119_RE.search(body):
+        err("T7", "constitution body must contain at least one RFC 2119 keyword "
+                 "(MUST, MUST NOT, SHOULD, SHOULD NOT, MAY)")
     if fm.get("related") and "See also" not in h2s:
         err("B1", "non-empty related: requires a '## See also' body section")
-
-    # B2 — not_for → ## Not this document
     if fm.get("not_for") and "Not this document" not in h2s:
         err("B2", "non-empty not_for: requires a '## Not this document' body section")
-
-    # B3 — local related paths resolve
     for ref in (fm.get("related") or []):
-        if not isinstance(ref, str) or ref.startswith(("http://", "https://")):
-            continue
-        resolved = (path.parent / ref).resolve()
-        if not resolved.exists():
+        if isinstance(ref, str) and not ref.startswith(("http://", "https://")) \
+                and not (path.parent / ref).resolve().exists():
             warn("B3", f"related path does not resolve: {ref}")
-
-    # PC2 — pause_conditions step references exist
-    step_re = re.compile(r"^###?\s*Step\s+(\d+)", re.MULTILINE)
-    step_nums = {int(m) for m in step_re.findall(body)}
-    # Also accept numbered-list steps inside ## Steps.
-    list_step_re = re.compile(r"^(\d+)\.\s+", re.MULTILINE)
-    steps_section = extract_section(body, "Steps")
-    if steps_section:
-        step_nums |= {int(m) for m in list_step_re.findall(steps_section)}
+    step_nums = {int(m) for m in re.findall(r"^###?\s*Step\s+(\d+)", body, re.MULTILINE)}
+    if steps := extract_section(body, "Steps"):
+        step_nums |= {int(m) for m in re.findall(r"^(\d+)\.\s+", steps, re.MULTILINE)}
     for pc in (fm.get("pause_conditions") or []):
-        if not isinstance(pc, dict):
-            continue
-        step = pc.get("step")
-        if step in ("pre", "post"):
-            continue
-        if isinstance(step, int) and step not in step_nums:
-            warn("PC2", f"pause_conditions.step={step} not found in body")
-
-    # S1 / S2 / F11 — trust-class step checks (v0.2, runbooks only)
+        if isinstance(pc, dict) and isinstance(pc.get("step"), int) and pc["step"] not in step_nums:
+            warn("PC2", f"pause_conditions.step={pc['step']} not found in body")
     if is_v02 and doctype == "runbook":
-        trust_tags_per_step = parse_step_trust_classes(body)
+        trust = parse_step_trust_classes(body)
         pattern = fm.get("pattern")
-
-        any_tags = any(tags for tags in trust_tags_per_step.values())
-        trifecta_steps = [s for s, tags in trust_tags_per_step.items() if tags == {"A", "B", "C"}]
-
-        # S1 — trifecta step requires dual-llm or camel
-        for s in trifecta_steps:
-            if pattern not in ("dual-llm", "camel"):
+        any_tags = any(t for t in trust.values())
+        for s, tags in trust.items():
+            if tags == {"A", "B", "C"} and pattern not in ("dual-llm", "camel"):
                 err("S1", f"step {s} carries trifecta tag [A][B][C]; "
                           f"pattern must be 'dual-llm' or 'camel' (got {pattern!r})")
-
-        # F11 — tagged steps but no pattern
         if any_tags and pattern is None:
             warn("F11", "runbook has trust-class-tagged steps but no pattern: field")
-
-        # S2 — agent audience + no tags at all
         if fm.get("audience") == "ai" and not any_tags:
             warn("S2", "audience: ai runbook has no trust-class tags on any step "
                       "(either trivial or tags forgotten)")
+    return out
 
-    return findings
+
+def is_inside_skill_bundle(path: Path) -> bool:
+    return any(a != path.parent and (a / "SKILL.md").exists() for a in path.parents)
 
 
-def extract_section(body: str, section_name: str) -> str | None:
-    """Return the raw text of an ## H2 section, or None if not found."""
-    pattern = re.compile(
-        rf"^##\s+{re.escape(section_name)}\s*\n(.*?)(?=^##\s+|\Z)",
-        re.MULTILINE | re.DOTALL,
-    )
-    match = pattern.search(body)
-    return match.group(1) if match else None
+def iter_markdown_files(paths: list[str]) -> Iterable[Path]:
+    for p in paths:
+        path = Path(p)
+        if path.is_file() and path.suffix == ".md":
+            yield path
+        elif path.is_dir():
+            for f in path.rglob("*.md"):
+                if not is_inside_skill_bundle(f):
+                    yield f
+
+
+def parse_frontmatter(text: str) -> tuple[dict | None, str, str | None]:
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        return None, text, "no YAML frontmatter block found"
+    try:
+        data = yaml.safe_load(match.group(1))
+    except yaml.YAMLError as exc:
+        return None, text[match.end():], f"frontmatter is not valid YAML: {exc}"
+    if not isinstance(data, dict):
+        return None, text[match.end():], "frontmatter did not parse to a mapping"
+    return data, text[match.end():], None
+
+
+def version_at_least(version_str: str, major: int, minor: int) -> bool:
+    if not isinstance(version_str, str):
+        return False
+    parts = version_str.split("-")[0].split(".")
+    try:
+        return (int(parts[0]), int(parts[1])) >= (major, minor)
+    except (IndexError, ValueError):
+        return False
+
+
+def find_constitution_articles(start: Path) -> set[str] | None:
+    for ancestor in [start.parent] + list(start.parents):
+        candidate = ancestor / "constitution.md"
+        if candidate.exists():
+            try:
+                text = candidate.read_text(encoding="utf-8")
+            except OSError:
+                return None
+            return {f"article-{m.group(1)}"
+                    for m in re.finditer(r"^##\s+Article\s+(\d+)", text, re.MULTILINE)}
+    return None
+
+
+def extract_section(body: str, name: str) -> str | None:
+    m = re.search(rf"^##\s+{re.escape(name)}\s*\n(.*?)(?=^##\s+|\Z)", body, re.MULTILINE | re.DOTALL)
+    return m.group(1) if m else None
 
 
 def parse_step_trust_classes(body: str) -> dict[int, set[str]]:
-    r"""Parse the ## Steps section and return {step_number: {trust_classes}}.
-    Supports two layouts:
-      1. `### Step N — ...` headings followed by prose that may contain tags.
-      2. Numbered list items: `N. [A] Description` or `N. \`[A][C]\` Description`.
-    """
-    steps_section = extract_section(body, "Steps")
-    if not steps_section:
+    steps = extract_section(body, "Steps")
+    if not steps:
         return {}
-
     out: dict[int, set[str]] = {}
-
-    # Heading-style steps: collect each step's text until next ### or ##.
-    heading_re = re.compile(
-        r"^###\s+Step\s+(\d+)(.*?)(?=^###\s+Step\s+\d+|^##\s+|\Z)",
-        re.MULTILINE | re.DOTALL,
-    )
-    for match in heading_re.finditer(steps_section):
-        step_num = int(match.group(1))
-        step_text = match.group(2)
-        out[step_num] = extract_trust_classes(step_text)
-
-    # Numbered-list-style steps.
-    list_re = re.compile(r"^(\d+)\.\s+(.*?)(?=^\d+\.\s+|^##\s+|^###\s+|\Z)",
-                         re.MULTILINE | re.DOTALL)
-    for match in list_re.finditer(steps_section):
-        step_num = int(match.group(1))
-        if step_num in out:
-            continue  # heading-style already recorded
-        step_text = match.group(2)
-        out[step_num] = extract_trust_classes(step_text)
-
+    for m in re.finditer(r"^###\s+Step\s+(\d+)(.*?)(?=^###\s+Step\s+\d+|^##\s+|\Z)",
+                         steps, re.MULTILINE | re.DOTALL):
+        out[int(m.group(1))] = extract_trust_classes(m.group(2))
+    for m in re.finditer(r"^(\d+)\.\s+(.*?)(?=^\d+\.\s+|^##\s+|^###\s+|\Z)",
+                         steps, re.MULTILINE | re.DOTALL):
+        n = int(m.group(1))
+        if n not in out:
+            out[n] = extract_trust_classes(m.group(2))
     return out
 
 
 def extract_trust_classes(text: str) -> set[str]:
-    """Given a step's text, return the union of trust classes tagged in it.
-    Only considers the first non-whitespace token-ish region to avoid picking
-    up '[A]' in prose further down."""
-    # Look at up to the first 400 chars of the step.
-    head = text[:400]
-    result: set[str] = set()
-    for match in TRUST_CLASS_RE.findall(head):
-        for ch in match:
-            if ch in ("A", "B", "C"):
-                result.add(ch)
-    return result
+    # Truncated to the first 400 chars so `[A]` in trailing prose is ignored.
+    return {ch for m in TRUST_CLASS_RE.findall(text[:400]) for ch in m if ch in "ABC"}
+
+
+def check_frontmatter(fm: dict, path: Path) -> list[Finding]:
+    structural = (validate_with_schema(fm, path)
+                  if version_at_least(fm.get("aio_version", ""), 0, 2)
+                  else validate_v01_fallback(fm, path))
+    return structural + cross_field_rules(fm, path)
 
 
 def check_file(path: Path, strict_scope: bool = False) -> list[Finding]:
@@ -498,81 +361,55 @@ def check_file(path: Path, strict_scope: bool = False) -> list[Finding]:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         return [Finding(str(path), "error", "IO", f"cannot read: {exc}")]
-
-    # AIo only governs files that declare themselves AIo documents. Files
-    # without frontmatter (CHANGELOG.md, LICENSE, plain SKILL.md) follow other
-    # ecosystem conventions and are skipped unless --strict-scope.
     if not text.startswith("---"):
-        if strict_scope:
-            return [Finding(str(path), "error", "F1",
-                            "file does not begin with '---' frontmatter")]
-        return []
+        return ([Finding(str(path), "error", "F1", "file does not begin with '---' frontmatter")]
+                if strict_scope else [])
     fm, body, parse_err = parse_frontmatter(text)
     if parse_err:
         return [Finding(str(path), "error", "F2", parse_err)]
-    # A document with frontmatter but no aio_version is not claiming AIo
-    # conformance — likely a SKILL.md or other ecosystem manifest.
     if "aio_version" not in fm and not strict_scope:
         return []
-
-    # F10 — inbox staleness (uses mtime as proxy for git last-modified)
-    findings: list[Finding] = []
-    if fm.get("type") == "inbox":
-        age_days = (dt.datetime.now() - dt.datetime.fromtimestamp(path.stat().st_mtime)).days
-        if age_days > 90:
-            findings.append(Finding(str(path), "warning", "F10",
-                                    f"inbox document is {age_days} days old — promote, archive, or delete"))
-
-    findings.extend(check_frontmatter(fm, path))
-    findings.extend(check_body(fm, body, path))
-    return findings
+    out: list[Finding] = []
+    if fm.get("type") == "inbox" and (age := (
+            dt.datetime.now() - dt.datetime.fromtimestamp(path.stat().st_mtime)).days) > 90:
+        out.append(Finding(str(path), "warning", "F10",
+            f"inbox document is {age} days old — promote, archive, or delete"))
+    out.extend(check_frontmatter(fm, path))
+    out.extend(check_body(fm, body, path))
+    return out
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=f"AIo reference linter v{SPEC_VERSION}")
-    parser.add_argument("paths", nargs="+", help="Files or directories to lint")
-    parser.add_argument("--format", choices=("text", "json", "github"), default="text")
-    parser.add_argument("--strict", action="store_true",
-                        help="Treat warnings as errors in exit code")
-    parser.add_argument("--strict-scope", action="store_true",
-                        help="Lint every .md file, not only files declaring aio_version")
-    parser.add_argument("--version", action="version", version=f"aio-lint {SPEC_VERSION}")
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser(description=f"AIo reference linter v{SPEC_VERSION}")
+    ap.add_argument("paths", nargs="+", help="Files or directories to lint")
+    ap.add_argument("--format", choices=("text", "json", "github"), default="text")
+    ap.add_argument("--strict", action="store_true", help="Treat warnings as errors in exit code")
+    ap.add_argument("--strict-scope", action="store_true",
+                    help="Lint every .md file, not only files declaring aio_version")
+    ap.add_argument("--version", action="version", version=f"aio-lint {SPEC_VERSION}")
+    args = ap.parse_args()
 
-    all_findings: list[Finding] = []
-    file_count = 0
+    findings, file_count = [], 0
     for path in iter_markdown_files(args.paths):
         file_count += 1
-        all_findings.extend(check_file(path, strict_scope=args.strict_scope))
-
-    errors = [f for f in all_findings if f.severity == "error"]
-    warnings = [f for f in all_findings if f.severity == "warning"]
+        findings.extend(check_file(path, strict_scope=args.strict_scope))
+    errors = [f for f in findings if f.severity == "error"]
+    warnings = [f for f in findings if f.severity == "warning"]
 
     if args.format == "json":
-        sys.stdout.write(json.dumps({
-            "spec_version": SPEC_VERSION,
-            "files_checked": file_count,
-            "findings": [asdict(f) for f in all_findings],
-            "errors": len(errors),
-            "warnings": len(warnings),
-        }, indent=2) + "\n")
+        sys.stdout.write(json.dumps({"spec_version": SPEC_VERSION, "files_checked": file_count,
+            "findings": [asdict(f) for f in findings],
+            "errors": len(errors), "warnings": len(warnings)}, indent=2) + "\n")
     elif args.format == "github":
-        for f in all_findings:
-            sys.stdout.write(f.format_github() + "\n")
+        for f in findings: sys.stdout.write(f.format_github() + "\n")
     else:
-        for f in all_findings:
-            sys.stdout.write(f.format_text() + "\n")
+        for f in findings: sys.stdout.write(f.format_text() + "\n")
         sys.stdout.write(
-            f"\n{file_count} file(s) checked. {len(errors)} error(s), {len(warnings)} warning(s).\n"
-        )
+            f"\n{file_count} file(s) checked. {len(errors)} error(s), {len(warnings)} warning(s).\n")
 
-    if errors:
-        return 2
-    if warnings and args.strict:
-        return 2
-    if warnings:
-        return 1
-    return 0
+    if errors: return 2
+    if warnings and args.strict: return 2
+    return 1 if warnings else 0
 
 
 if __name__ == "__main__":

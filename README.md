@@ -47,13 +47,39 @@ existing documentation, tooling, and opinions that need a
 context-economical harness without a rewrite. Greenfield adopters use
 the same kit, minus the files they do not need (see
 [`GREENFIELD.md`](GREENFIELD.md)). The runtime cost is a
-`.ai-forward/` directory at your repo root, Python 3 with `pyyaml` to
-run the linter, and CC BY-SA 4.0 attribution. There are no other
-dependencies.
+`.ai-forward/` directory at your repo root, Python 3 with `pyyaml` and
+`jsonschema` to run the linter, and CC BY-SA 4.0 attribution. There are
+no other dependencies.
 
 **Start with [`ADOPT.md`](ADOPT.md)** — a five-step walkthrough that
 takes a project from zero to a lint-clean converted document in about
 fifteen minutes.
+
+## Vendoring protocol
+
+The kit ships a vendored copy of the AIo reference linter and the schema
+it validates against, so adopters get a working gate with no shared
+dependency on the AIo repo:
+
+- **`.ai-forward/tools/aio-lint.py`** — a verbatim copy of `tools/aio-lint.py`
+  from AIo HEAD, under a provenance header pinning the SHA-256 of its body
+  and of the schema. Marked *do not edit*.
+- **`.ai-forward/schemas/aio-0.2.0.json`** — the normative schema, copied
+  verbatim; the linter resolves it via `parent.parent/schemas/`.
+
+**Refresh** by re-running the vendoring procedure against a chosen AIo
+commit: regenerate the provenance header with fresh body and schema
+hashes, and re-copy both files. Do **not** hand-edit either vendored
+file or bump the header by hand.
+
+**Drift guard.** Per-push CI (`.forgejo/workflows/ci.yml`) recomputes both
+hashes and the linter's `SPEC_VERSION` and compares them to the pinned
+values; any mismatch fails the build. This is what keeps the vendored
+copy honest — the kit linter cannot silently diverge from the AIo source
+it claims to mirror.
+
+The linter requires `pyyaml` and `jsonschema` (it validates frontmatter
+against the JSON Schema); adopters install both.
 
 ## See also
 
