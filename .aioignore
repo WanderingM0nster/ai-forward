@@ -1,0 +1,6 @@
+# Foreign / out-of-jurisdiction ecosystem files
+CHANGELOG.md
+LICENSE
+# Verbatim-vendored manifesto — cannot carry an inline marker; gains
+# frontmatter upstream in R.7, after which this line can go
+.ai-forward/PRINCIPLES.md

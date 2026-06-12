@@ -1,14 +1,14 @@
 # ============================================================================
 # VENDORED — DO NOT EDIT.
 # Source:        AIo tools/aio-lint.py
-# Source commit: aa0ba873ce691218f5d240b69428dd0f3d1dd99d
+# Source commit: b21d418ed1a404e356b98e4d6520cb598a6c9e1e
 # Vendored:      2026-06-12
 # Verbatim copy of the AIo reference linter. Edit the source in AIo and re-run
 # the R.6 vendoring procedure; never patch this copy. The schema it validates
 # against is vendored alongside at ../schemas/aio-0.2.0.json. CI's drift-guard
 # step fails the build if either pinned SHA-256 below stops matching.
 # Pins (SHA-256):
-#   linter-body: 6c2abf961b43a27e2e7e92058d882de6a3dcb6aa5a3e4ba9a8c2a64e03cbaf08
+#   linter-body: 5d4a84964b42f8ae816ce6346a9c338bda0182e9d4b9743f94dc6dc0ac4237aa
 #   schema:      09a760f71e3be5535815b22bbc93d030ef9a9e1b6c835f31a5adf635c2b99ef8
 # === END VENDOR HEADER ===
 #!/usr/bin/env python3
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fnmatch
 import json
 import re
 import sys
@@ -356,19 +357,60 @@ def check_frontmatter(fm: dict, path: Path) -> list[Finding]:
     return structural + cross_field_rules(fm, path)
 
 
+def is_aio_ignored(path: Path) -> bool:
+    """True if the nearest ancestor `.aioignore` exempts this file from the
+    not-claimed warnings (F14/F15). Patterns are simple globs (fnmatch),
+    one per line, '#' for comments, matched against the file's path relative
+    to the `.aioignore` directory; a trailing '/' exempts a whole subtree.
+    Nearest `.aioignore` wins."""
+    for anc in path.parents:
+        ignore = anc / ".aioignore"
+        if not ignore.exists():
+            continue
+        try:
+            lines = ignore.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            return False
+        rel = path.relative_to(anc).as_posix()
+        for raw in lines:
+            pat = raw.strip()
+            if not pat or pat.startswith("#"):
+                continue
+            if pat.endswith("/"):
+                if rel == pat[:-1] or rel.startswith(pat):
+                    return True
+            elif fnmatch.fnmatch(rel, pat):
+                return True
+        return False  # nearest .aioignore consulted; no match → not exempt
+    return False
+
+
 def check_file(path: Path, strict_scope: bool = False) -> list[Finding]:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
         return [Finding(str(path), "error", "IO", f"cannot read: {exc}")]
     if not text.startswith("---"):
-        return ([Finding(str(path), "error", "F1", "file does not begin with '---' frontmatter")]
-                if strict_scope else [])
+        if is_aio_ignored(path):
+            return []
+        if strict_scope:
+            return [Finding(str(path), "error", "F1",
+                            "file does not begin with '---' frontmatter")]
+        return [Finding(str(path), "warning", "F14",
+                        "no YAML frontmatter; file is not AIo-claimed. Add frontmatter "
+                        "to claim it, or exempt it explicitly in .aioignore")]
     fm, body, parse_err = parse_frontmatter(text)
     if parse_err:
         return [Finding(str(path), "error", "F2", parse_err)]
-    if "aio_version" not in fm and not strict_scope:
-        return []
+    if "aio_version" not in fm:
+        if is_aio_ignored(path):
+            return []
+        if not strict_scope:
+            return [Finding(str(path), "warning", "F15",
+                            "frontmatter present but no aio_version; the document is "
+                            "silently skipped by validation. Add aio_version to claim it, "
+                            "or exempt it explicitly in .aioignore")]
+        # strict_scope: fall through to full validation (missing aio_version → F3)
     out: list[Finding] = []
     if fm.get("type") == "inbox" and (age := (
             dt.datetime.now() - dt.datetime.fromtimestamp(path.stat().st_mtime)).days) > 90:
