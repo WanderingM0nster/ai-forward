@@ -11,6 +11,11 @@ related:
 aio_version: "0.2.0"
 ai_authored: true
 human_reviewed: 2026-06-12
+provenance:
+  editorial_responsibility:
+    responsible_party: wandering-monster
+    contact: info@wanderingmonster.dev
+    jurisdiction: EU
 ---
 
 # AIo requalification roadmap — Stages R, Q, U
