@@ -78,6 +78,7 @@ READMEs) and fixes every cross-repo URL in CLAUDE.md, the foundation
 prompt, and the tracker to match the decision.
 **Done when:** one documented answer to "where does each project
 live"; all binding-doc links resolve to it; agents can fetch it.
+**Status:** done (2026-06-12) — canonical host = palladium (SSH :29444); both repos relocated to `~/Code`; forgejo redundant for AIo, pending decommission.
 
 ### R.1 Constitution amendment — Article 6 dependency clause — E2, S
 Amend Article 6 to permit `jsonschema` as a second runtime dependency
@@ -88,6 +89,7 @@ linter; bump constitution `version` 1.0.0 → 1.1.0; append an
 before commit; `ratified_at` semantics per SPEC.
 **Done when:** linter behaviour and constitution text agree; lint
 passes on the amended constitution.
+**Status:** done — AIo@7cc947c (amendment A1).
 
 ### R.2 Truth-sync commit — E0, S
 Close CHANGELOG `[0.2.0]` (remove "In-progress"; stamp date) and add
@@ -97,6 +99,7 @@ Fix README linter description and quickstart step 5 to state
 tooling paragraph. Grep both repos for "pyyaml only", "single-file",
 and "350-line" and correct every instance.
 **Done when:** no document asserts a false fact about the system.
+**Status:** done — AIo@20ddb8d.
 
 ### R.3 Release-workflow repair — E3 memo then E1 implement, M
 First a one-page decision memo: schema versioning semantics for the
@@ -107,18 +110,21 @@ decision; add `jsonschema` to every CI install line; add a
 no-upload simulation of (d), so the pipeline can be proven green
 without tagging.
 **Done when:** dry-run job green end-to-end on main.
+**Status:** done — AIo@d1e3064; publish-schema dry run GREEN on the palladium runner (run #2).
 
 ### R.4 Per-push CI — E1, S
 New workflow on push/PR to main: lint `--strict` over the CI scope
 (`*.md schemas/ examples/`), pytest, parity check, with `jsonschema`
 installed. Distinct from the tag-triggered publish workflow.
 **Done when:** a deliberately broken doc on a branch fails CI.
+**Status:** done — AIo@2a64ab4; first ci run green.
 
 ### R.5 Tracker re-sync — E0, S (ai-forward repo)
 Check 0.5 and 0.6 with AIo commit hashes (`3648608`, `3668f76`);
 record 0.4.1 as voided with rationale and hash (`a6d8abd`); insert
 Stages R/Q/U; rebase the rollup table. Cross-link per CLAUDE.md.
 **Done when:** tracker, AIo log, and reality agree.
+**Status:** done — this commit.
 
 ### R.6 Linter unification and drift guard — E1, M
 Regenerate `.ai-forward/tools/aio-lint.py` and AIo's
@@ -130,6 +136,7 @@ protocol in the kit README, including the new dependency story for
 kit users.
 **Done when:** one linter implementation exists with pinned, verified
 copies; drift fails CI.
+**Status:** stretch; not started.
 
 ### R.7 Manifesto reconciliation — E2, M, human review
 Fix the five drifts in `ai-forward-coding-principles-v2.md` and
@@ -145,6 +152,7 @@ to the manifesto itself. Update the "five pillars" phrasing anywhere
 it has drifted.
 **Done when:** following PRINCIPLES.md literally produces documents
 the linter accepts; the manifesto lints clean.
+**Status:** not started.
 
 ### R.8 Missing-frontmatter warning — E2, S
 New warning code (next free F-number) for `.md` files in linted scope
@@ -154,6 +162,7 @@ commit; SPEC conformance-rules section gains the code (spec surface —
 pause and ask before landing).
 **Done when:** an untyped root doc warns; vendored files can be
 exempted explicitly rather than silently.
+**Status:** not started.
 
 **Stage R exit criterion:** dry-run release green; per-push CI green;
 tracker/repos/reality agree; both repos lint clean including the

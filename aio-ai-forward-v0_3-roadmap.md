@@ -142,6 +142,38 @@ Goal: define correctness mechanically so multiple implementations (Rust, TypeScr
 
 ---
 
+## Requalification insert — Stages R / Q / U (2026-06-12)
+
+> Inserted per [`aio-requalification-roadmap.md`](aio-requalification-roadmap.md), which is **authoritative** for these stages. They run **before Stage 2 resumes**: library factoring does not begin until Stage U exits. Sized by the roadmap's effort/size tags (E0–E3, S/M/L), **not** percentages — they sit outside the percentage rollup in "Overall progress" below.
+
+**Stage R — Requalification (truth, gates, custody).** Nothing ships, tags, or launches while Stage R is open.
+
+- R.0 Host parity and custody — E3, S — **done** (canonical host = palladium; both repos relocated to `~/Code`; forgejo redundant for AIo).
+- R.1 Constitution amendment (Article 6 dependency clause) — E2, S — **done**, `AIo@7cc947c`.
+- R.2 Truth-sync commit — E0, S — **done**, `AIo@20ddb8d`.
+- R.3 Release-workflow repair — E3→E1, M — **done**, `AIo@d1e3064`; publish-schema dry run GREEN on the palladium runner (run #2).
+- R.4 Per-push CI — E1, S — **done**, `AIo@2a64ab4`; first ci run green.
+- R.5 Tracker re-sync — E0, S — **done** (this insert).
+- R.6 Linter unification and drift guard — E1, M — stretch; not started.
+- R.7 Manifesto reconciliation — E2, M — not started.
+- R.8 Missing-frontmatter warning — E2, S — not started.
+
+**Stage Q — Correctness floor.**
+
+- Q.1 Fixture backfill for uncovered codes — E0/E1, L — not started.
+- Q.2 Error-message humanisation — E1, M — not started.
+- Q.3 Resume tracker Stage 1 as written — E1 (1.5 at E2), L — not started.
+
+**Stage U — Usable by a stranger (gates `v0.3.0-alpha`).**
+
+- U.1 `--profile` in the linter — E2, M — not started.
+- U.2 Cold quickstart test — E1 + human, S — not started.
+- U.3 Tag `v0.3.0-alpha` and mirror — E1, S (human executes push/tag) — not started.
+
+After Stage U exits, resume this tracker at Stage 2 below.
+
+---
+
 ## Stage 2 — Library factoring (10%)
 
 Goal: reshape the 578-line script into a library with a thin CLI wrapper so downstream tools (fill, audit, classifier, bot, MCP server) don't each re-parse, re-walk, and re-validate.
@@ -439,6 +471,8 @@ These ship throughout the project, not in a single stage. Add them to PRs as opp
 | Stage 8 — Harness adapters (v0.4) | 10% | 0% | 10% |
 | Cross-cutting | 8% | 0% | 8% |
 | **Total** | **100%** | **8%** | **92%** |
+
+> **Note (2026-06-12):** Requalification stages R / Q / U were inserted before Stage 2 per [`aio-requalification-roadmap.md`](aio-requalification-roadmap.md); they are tracked by effort/size (E0–E3, S/M/L) outside this percentage rollup. Existing stage percentages and the 100% total are unchanged.
 
 **v0.3 scope** = Stages 0–7 + Cross-cutting = 90% of total.
 **v0.4 scope** = Stage 8 + whatever cross-cutting items slipped = remaining 10%.
