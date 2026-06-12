@@ -32,7 +32,7 @@ provenance:
     responsible_party: wandering-monster
     contact: info@wanderingmonster.dev
     jurisdiction: EU
-aio_version: "0.2.0-wip"
+aio_version: "0.2.0"
 ---
 
 # Adopt AI-Forward — agent-oriented checklist
@@ -58,7 +58,7 @@ the commentary.
 
 All of:
 
-- One document in the repo declares `aio_version: "0.2.0-wip"` and
+- One document in the repo declares `aio_version: "0.2.0"` and
   lints with zero errors.
 - `.ai-forward/constitution.md` has project-specific content in
   every `[…]` placeholder, or is explicitly marked draft.

@@ -32,7 +32,7 @@ provenance:
     responsible_party: "[team or organisation]"
     contact: "[contact email]"
     jurisdiction: "[ISO country code or region, e.g. EU, US, GB]"
-aio_version: "0.2.0-wip"
+aio_version: "0.2.0"
 ---
 
 # [Project name] Constitution
@@ -62,7 +62,7 @@ found.
 ## Article 2 — Additive, non-breaking document evolution
 
 The project's AIo-claimed documents **MUST** evolve additively within a
-major AIo version. A document declaring `aio_version: "0.2.0-wip"`
+major AIo version. A document declaring `aio_version: "0.2.0"`
 **MUST** remain parseable and conforming under future v0.2.x linter
 versions.
 

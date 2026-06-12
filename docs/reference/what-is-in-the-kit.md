@@ -32,7 +32,7 @@ provenance:
     responsible_party: wandering-monster
     contact: info@wanderingmonster.dev
     jurisdiction: EU
-aio_version: "0.2.0-wip"
+aio_version: "0.2.0"
 ---
 
 # What is in `.ai-forward/` — file inventory
@@ -54,7 +54,7 @@ applies, the file stays.
 | `.ai-forward/constitution.md` | Adopter-edited root | Template for the adopter's own project constitution. Three pre-filled articles, two slots. | Your project already has a constitution you want to keep. |
 | `.ai-forward/AGENTS.md` | Adopter-edited root | Entry file read by coding agents. Template with non-inferable placeholder slots. | Your project already publishes an `AGENTS.md` at its own repo root. |
 | `.ai-forward/PRINCIPLES.md` | Reference | Verbatim copy of the AI-Forward Coding Principles manifesto. | Your project does not want to vendor the manifesto and prefers to link to it upstream. |
-| `.ai-forward/docs/runbooks/_template.md` | Template | AIo v0.2.0-wip runbook template. Exercises trust-class tags, `pattern:`, `pause_conditions`, the five mandatory body sections. | Your project has no runbooks (executable procedures). |
+| `.ai-forward/docs/runbooks/_template.md` | Template | AIo v0.2.0 runbook template. Exercises trust-class tags, `pattern:`, `pause_conditions`, the five mandatory body sections. | Your project has no runbooks (executable procedures). |
 | `.ai-forward/docs/howto/_template.md` | Template | AIo howto template with numbered steps and `not_for` negative scope. | Your project writes no task-oriented guides. Rare. |
 | `.ai-forward/docs/reference/_template.md` | Template | AIo reference template with table-style body and `## See also` gating. | Your project has no lookup-style documentation. |
 | `.ai-forward/docs/explanation/_template.md` | Template | AIo explanation template with prose body and optional `## Open questions`. | Your project does not record design rationale as separate documents. |

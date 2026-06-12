@@ -5,17 +5,14 @@
 # that proves the vendored linter + schema still match their pinned
 # hashes from AIo HEAD.
 #
-# Gate policy (see also the exit-semantics note below): the build fails
-# on any linter ERROR. Warnings are tolerated. The kit currently emits
-# F7 version-skew warnings because its own docs declare
-# `aio_version: "0.2.0-wip"` while the unified linter reports SPEC_VERSION
-# "0.2.0"; per .ai-forward CLAUDE.md Article 2 those F7 warnings are
-# acceptable. When the kit docs are bumped to "0.2.0" this can tighten to
-# a hard `--strict` (warnings-as-errors) gate.
+# Gate policy: hard `--strict`. The kit docs now declare
+# `aio_version: "0.2.0"`, matching the unified linter's SPEC_VERSION, so
+# there is no F7 version skew left to tolerate — any warning or error
+# fails the build (--strict promotes warnings to a non-zero exit).
 #
 # Linter exit codes: 0 clean · 1 warnings-only (plain) · 2 errors (both
-# modes) OR warnings under --strict. We run --strict for full output and
-# decide pass/fail on the error count, so F7 warnings don't fail CI.
+# modes) or warnings under --strict. The step below lets that exit code
+# drive pass/fail directly.
 
 name: ci
 
@@ -45,18 +42,11 @@ jobs:
           python3 -m pip install pyyaml jsonschema pytest
 
       # Kit completion gate: the vendored linter, strict, over the repo.
-      # Fails the build only on errors; F7 warnings are tolerated (see header).
-      - name: aio-lint --strict (kit gate, error-gated)
+      # Hard --strict — its exit code fails the build on any warning or error.
+      - name: aio-lint --strict (kit gate)
         run: |
-          set -uo pipefail
-          out="$(python3 .ai-forward/tools/aio-lint.py --strict . 2>&1)" || true
-          printf '%s\n' "$out"
-          errs="$(printf '%s' "$out" | sed -n 's/.* \([0-9]\{1,\}\) error(s).*/\1/p' | tail -1)"
-          if [ "${errs:-0}" -ne 0 ]; then
-            echo "FAIL: ${errs} error(s) present." >&2
-            exit 1
-          fi
-          echo "OK: 0 errors (warnings tolerated)."
+          set -euo pipefail
+          python3 .ai-forward/tools/aio-lint.py --strict .
 
       # Vendor drift guard (R.6): the kit ships a verbatim copy of AIo's
       # tools/aio-lint.py plus the schema it validates against, both pinned

@@ -37,7 +37,7 @@ provenance:
     responsible_party: "[team or organisation]"
     contact: "[contact email]"
     jurisdiction: "[ISO country code or region]"
-aio_version: "0.2.0-wip"
+aio_version: "0.2.0"
 ---
 
 # Runbook: [title]

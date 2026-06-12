@@ -18,7 +18,7 @@ version number and release date will be stamped at publication.
     restatement.
   - `PRINCIPLES.md` — verbatim vendored copy of the AI-Forward
     Coding Principles manifesto.
-  - `docs/runbooks/_template.md` — AIo v0.2.0-wip runbook template
+  - `docs/runbooks/_template.md` — AIo v0.2.0 runbook template
     with worked example exercising three trust classes (`[A]`, `[B]`,
     `[A][C]`), `pattern: plan-then-execute`, and a pause condition
     tied to a trust-boundary step.

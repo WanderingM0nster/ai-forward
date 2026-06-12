@@ -32,7 +32,7 @@ provenance:
     responsible_party: wandering-monster
     contact: info@wanderingmonster.dev
     jurisdiction: EU
-aio_version: "0.2.0-wip"
+aio_version: "0.2.0"
 ---
 
 # AI-Forward Starter Kit Constitution
@@ -66,7 +66,7 @@ with only a one-line header comment naming the source commit. The
 kit **MUST NOT** patch the linter in place; updates **MUST** be
 re-vendor operations that replace the file wholesale.
 
-Templates in the kit **MUST** exercise only AIo v0.2.0-wip fields and
+Templates in the kit **MUST** exercise only AIo v0.2.0 fields and
 rules as shipped. The kit **MUST NOT** introduce new frontmatter
 fields, new document types, or new linter rules; open questions
 about AIo are recorded and escalated upstream, not resolved locally.

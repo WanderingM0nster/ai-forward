@@ -31,7 +31,7 @@ provenance:
     responsible_party: wandering-monster
     contact: info@wanderingmonster.dev
     jurisdiction: EU
-aio_version: "0.2.0-wip"
+aio_version: "0.2.0"
 ---
 
 # Why a kit, not a CLI
