@@ -83,7 +83,7 @@ READMEs) and fixes every cross-repo URL in CLAUDE.md, the foundation
 prompt, and the tracker to match the decision.
 **Done when:** one documented answer to "where does each project
 live"; all binding-doc links resolve to it; agents can fetch it.
-**Status:** done (2026-06-12) — canonical host = palladium (SSH :29444); both repos relocated to `~/Code`; forgejo redundant for AIo, pending decommission.
+**Status:** done (2026-06-12) — canonical host = palladium (SSH :29444); both repos relocated to `~/Code`; forgejo retained as a live push-mirror (not decommissioned).
 
 ### R.1 Constitution amendment — Article 6 dependency clause — E2, S
 Amend Article 6 to permit `jsonschema` as a second runtime dependency
