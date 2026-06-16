@@ -78,7 +78,7 @@ differences are concentrated at steps 2 and 4.
 5. **Run the linter on the new document.** Expect zero errors.
 
    ```bash
-   pip install pyyaml
+   pip install pyyaml jsonschema
    python .ai-forward/tools/aio-lint.py docs/runbooks/build-and-deploy.md
    ```
 

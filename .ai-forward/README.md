@@ -94,11 +94,11 @@ by `TODO` teaches the wrong shape.
 
 ## How to run the linter
 
-The linter is a single-file Python script with one dependency
-(`pyyaml`).
+The linter is a single-file Python script with two dependencies
+(`pyyaml` and `jsonschema`).
 
 ```bash
-pip install pyyaml
+pip install pyyaml jsonschema
 python .ai-forward/tools/aio-lint.py .
 ```
 
