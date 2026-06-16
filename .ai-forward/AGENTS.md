@@ -36,7 +36,7 @@ aio_version: "0.2.0"
 This file is read by coding agents on entry. It deliberately does not
 restate the directory tree, the package manifest, or the AIo
 specification — all are inferable from the repository and from
-[AIo SPEC.md](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/SPEC.md).
+[AIo SPEC.md](https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/SPEC.md).
 Per the ETH / Gloaguen finding ([arXiv:2602.11988](https://arxiv.org/abs/2602.11988)),
 agents waste context on restated structure; this file keeps only the
 non-inferable.
@@ -66,7 +66,7 @@ the goal is non-inferable signal, not coverage. -->
   before declaring a change done — e.g. `pnpm typecheck && pnpm test &&
   pnpm lint`. Skip this if the framework default is what you use.]
 - **Spec wins over linter.** If the AIo linter disagrees with
-  [AIo SPEC.md](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/SPEC.md),
+  [AIo SPEC.md](https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/SPEC.md),
   the linter is the bug. Re-vendor or update; do not adjust the spec.
 - **Trust-class tagging is required on runbook steps.** Any runbook
   authored here declares `pattern:` and tags steps that touch private

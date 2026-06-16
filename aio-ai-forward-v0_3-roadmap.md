@@ -8,8 +8,8 @@ tags: [aio, ai-forward, roadmap, v0.3, tracking]
 related:
   - claude-code-foundation-prompt.md
   - claude-design-advisor-prompt.md
-  - https://forgejo.wanderingmonster.dev/WanderingMonster/AIo
-  - https://forgejo.wanderingmonster.dev/WanderingMonster/ai-forward
+  - https://palladium.wanderingmonster.dev/palladium-dragon/AIo
+  - README.md
 aio_version: "0.2.0"
 ---
 
@@ -491,5 +491,5 @@ Update the "Completed" column as substages are checked off; percentage is the su
 
 - [claude-code-foundation-prompt.md](claude-code-foundation-prompt.md) — the builder's operating context; what Claude Code has been told.
 - [claude-design-advisor-prompt.md](claude-design-advisor-prompt.md) — the advisor's operating context; used when Claude Code surfaces open decisions.
-- AIo repo: <https://forgejo.wanderingmonster.dev/WanderingMonster/AIo>
-- ai-forward repo: <https://forgejo.wanderingmonster.dev/WanderingMonster/ai-forward>
+- AIo repo: <https://palladium.wanderingmonster.dev/palladium-dragon/AIo>
+- ai-forward repo: [README.md](README.md) (this repository)

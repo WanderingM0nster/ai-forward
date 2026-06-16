@@ -10,7 +10,7 @@ related:
   - claude-code-foundation-prompt.md
   - claude-design-advisor-prompt.md
   - aio-ai-forward-v0_3-roadmap.md
-  - https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/CLAUDE.md
+  - https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/CLAUDE.md
 ai_context: |
   Repo-scoped behavioural constitution for Claude Code and sibling
   AI coding agents working in the AI-Forward starter kit. Five
@@ -99,4 +99,4 @@ after each substage passes its success criterion.
 - [`claude-code-foundation-prompt.md`](claude-code-foundation-prompt.md) — long-form operating context this file deliberately omits.
 - [`claude-design-advisor-prompt.md`](claude-design-advisor-prompt.md) — design-advisor context paired with the foundation prompt.
 - [`aio-ai-forward-v0_3-roadmap.md`](aio-ai-forward-v0_3-roadmap.md) — stage-by-stage execution tracker for the v0.3 release.
-- [AIo sibling CLAUDE.md](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/CLAUDE.md) — the paired constitution governing agent behaviour in the AIo repo.
+- [AIo sibling CLAUDE.md](https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/CLAUDE.md) — the paired constitution governing agent behaviour in the AIo repo.
