@@ -15,7 +15,7 @@ This kit vendors and references the following upstream works:
   `tools/aio-lint.py` (vendored verbatim from AIo) and the schema that
   the AIo-claimed document templates conform to. AIo is licensed under
   CC BY-SA 4.0 and is maintained at
-  https://forgejo.wanderingmonster.dev/WanderingMonster/AIo
+  https://palladium.wanderingmonster.dev/palladium-dragon/AIo
 - The AI-Forward Coding Principles v2, reproduced verbatim at
   .ai-forward/PRINCIPLES.md. Licensed under CC BY-SA 4.0.
 

@@ -24,7 +24,7 @@ retrieval_hooks:
 not_for:
   - "The brownfield adoption walkthrough — see ../ADOPT.md at the repo root of the starter kit."
   - "The five-pillar philosophy — see PRINCIPLES.md."
-  - "The AIo specification — see https://forgejo.wanderingmonster.dev/WanderingMonster/AIo"
+  - "The AIo specification — see https://palladium.wanderingmonster.dev/palladium-dragon/AIo"
 constitutional_basis:
   - article-3
 provenance:
@@ -45,14 +45,14 @@ at [`ADOPT.md`](../ADOPT.md) in the kit's own repository.
 
 `.ai-forward/` is a starter kit for adopting the AI-Forward Coding
 Principles and the [AIo documentation
-specification](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo).
+specification](https://palladium.wanderingmonster.dev/palladium-dragon/AIo).
 It is a directory of files, not a tool. Every file in it either ships
 verbatim (the vendored linter, `PRINCIPLES.md`) or is a template you
 edit to fit your project.
 
 The philosophy lives in [`PRINCIPLES.md`](PRINCIPLES.md). The AIo
 schema lives in
-[AIo SPEC.md](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/SPEC.md).
+[AIo SPEC.md](https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/SPEC.md).
 Nothing in this kit replaces either; the kit is the scaffolding that
 lets your project follow both.
 
@@ -131,7 +131,7 @@ how you invoke it. Two recommendations:
 
 The full list of linter codes and their meanings is in
 [AIo SPEC.md → Conformance
-rules](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/SPEC.md#conformance-rules).
+rules](https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/SPEC.md#conformance-rules).
 Each code has a one-line definition and a severity (error or
 warning); use the spec to triage anything the linter reports that
 this guide does not name explicitly.
@@ -162,4 +162,4 @@ this guide does not name explicitly.
 - **The five-pillar philosophy** — see
   [`PRINCIPLES.md`](PRINCIPLES.md).
 - **The AIo specification** — see
-  [AIo SPEC.md](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo/src/branch/main/SPEC.md).
+  [AIo SPEC.md](https://palladium.wanderingmonster.dev/palladium-dragon/AIo/src/branch/main/SPEC.md).

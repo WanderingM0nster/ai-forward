@@ -61,7 +61,7 @@ steps, and installer flows **MUST NOT** be added.
 The kit **MUST** track upstream AIo without modification. The
 reference linter at `.ai-forward/tools/aio-lint.py` **MUST** be
 vendored byte-identical from the
-[AIo repository](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo),
+[AIo repository](https://palladium.wanderingmonster.dev/palladium-dragon/AIo),
 with only a one-line header comment naming the source commit. The
 kit **MUST NOT** patch the linter in place; updates **MUST** be
 re-vendor operations that replace the file wholesale.

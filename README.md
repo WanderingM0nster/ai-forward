@@ -36,7 +36,7 @@ This repository is a drop-in starter kit for adopting the
 [AI-Forward Coding
 Principles](.ai-forward/PRINCIPLES.md) and the
 [AIo documentation
-specification](https://forgejo.wanderingmonster.dev/WanderingMonster/AIo)
+specification](https://palladium.wanderingmonster.dev/palladium-dragon/AIo)
 in an existing project. The kit is files an adopter copies — a
 `.ai-forward/` directory with a constitution template, an `AGENTS.md`,
 AIo-conformant document templates, and a vendored reference linter.
